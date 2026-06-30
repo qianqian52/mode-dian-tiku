@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模拟与数字电子技术题库</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:#0f0f0f; color:#e0e0e0; min-height:100vh; }
+.header { background:#1a1a1a; border-bottom:1px solid #2a2a2a; padding:16px 20px; position:sticky; top:0; z-index:100; }
+.header h1 { font-size:20px; font-weight:600; color:#fff; margin-bottom:8px; }
+.tabs { display:flex; gap:6px; flex-wrap:wrap; }
+.tab { padding:6px 14px; border-radius:6px; border:1px solid #333; background:transparent; color:#aaa; cursor:pointer; font-size:13px; transition:all .15s; }
+.tab:hover { border-color:#666; color:#ddd; }
+.tab.active { background:#2d5af0; border-color:#2d5af0; color:#fff; }
+.controls { display:flex; gap:12px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+.controls label { font-size:13px; color:#999; display:flex; align-items:center; gap:6px; cursor:pointer; }
+.controls input[type=checkbox] { accent-color:#2d5af0; }
+.btn { padding:6px 14px; border-radius:6px; border:1px solid #444; background:#222; color:#ccc; cursor:pointer; font-size:13px; transition:all .15s; }
+.btn:hover { border-color:#888; color:#fff; }
+.btn.primary { background:#2d5af0; border-color:#2d5af0; color:#fff; }
+.stats-bar { display:flex; gap:20px; font-size:13px; color:#888; margin-top:6px; }
+.stats-bar span { color:#fff; font-weight:600; }
+.main { max-width:800px; margin:0 auto; padding:20px; }
+.question-card { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:10px; padding:20px; margin-bottom:12px; transition:border-color .2s; }
+.question-card.answered { border-color:#2d5af0; }
+.question-card.correct { border-color:#22c55e; background:#0a1a0a; }
+.question-card.wrong { border-color:#ef4444; background:#1a0a0a; }
+.q-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.q-num { font-size:12px; color:#666; }
+.q-type { font-size:11px; padding:2px 8px; border-radius:4px; font-weight:600; }
+.q-type.single { background:#1e3a5f; color:#60a5fa; }
+.q-type.multi { background:#3d2a1e; color:#f59e0b; }
+.q-type.fill { background:#1e3d2f; color:#34d399; }
+.q-type.tf { background:#3d1e3d; color:#c084fc; }
+.q-text { font-size:16px; line-height:1.6; margin-bottom:14px; color:#f0f0f0; }
+.options { display:flex; flex-direction:column; gap:8px; }
+.option { padding:10px 14px; border-radius:8px; border:1px solid #333; background:#141414; cursor:pointer; font-size:14px; transition:all .15s; display:flex; align-items:center; gap:10px; }
+.option:hover { border-color:#555; background:#1c1c1c; }
+.option.selected { border-color:#2d5af0; background:#1a2440; }
+.option.correct { border-color:#22c55e; background:#0a1f0a; color:#22c55e; }
+.option.wrong { border-color:#ef4444; background:#1f0a0a; color:#ef4444; }
+.option .key { width:24px; height:24px; border-radius:50%; border:1px solid #555; display:flex; align-items:center; justify-content:center; font-size:12px; color:#888; flex-shrink:0; }
+.fill-input { width:100%; padding:10px 14px; border-radius:8px; border:1px solid #333; background:#141414; color:#e0e0e0; font-size:14px; }
+.fill-input:focus { outline:none; border-color:#2d5af0; }
+.fill-input.correct { border-color:#22c55e; background:#0a1f0a; }
+.fill-input.wrong { border-color:#ef4444; background:#1f0a0a; }
+.answer-reveal { margin-top:12px; padding:10px 14px; border-radius:8px; background:#0a1f0a; border:1px solid #1a3a1a; font-size:13px; color:#22c55e; display:none; }
+.answer-reveal.show { display:block; }
+.scoreboard { position:fixed; bottom:20px; right:20px; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:12px; padding:16px; min-width:180px; }
+.scoreboard h3 { font-size:14px; color:#888; margin-bottom:8px; }
+.scoreboard .score { font-size:28px; font-weight:700; color:#2d5af0; }
+.scoreboard .detail { font-size:12px; color:#666; margin-top:4px; }
+.no-questions { text-align:center; padding:40px; color:#666; }
+/* mobile */
+@media (max-width:600px) {
+  .main { padding:12px; }
+  .question-card { padding:14px; }
+  .q-text { font-size:15px; }
+  .scoreboard { bottom:10px; right:10px; padding:12px; min-width:140px; }
+  .scoreboard .score { font-size:22px; }
+  .header { padding:12px; }
+  .header h1 { font-size:17px; }
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>模拟与数字电子技术题库</h1>
+  <div class="tabs">
+    <button class="tab active" data-filter="all">全部 (164)</button>
+    <button class="tab" data-filter="single">单选题 (57)</button>
+    <button class="tab" data-filter="multi">多选题 (25)</button>
+    <button class="tab" data-filter="fill">填空题 (41)</button>
+    <button class="tab" data-filter="tf">判断题 (41)</button>
+  </div>
+  <div class="controls">
+    <label><input type="checkbox" id="shuffle"> 随机顺序</label>
+    <label><input type="checkbox" id="showAnswer" checked> 作答后显示答案</label>
+    <button class="btn" id="resetBtn">重新开始</button>
+    <button class="btn" id="revealAllBtn">显示全部答案</button>
+  </div>
+  <div class="stats-bar">
+    已答 <span id="answeredCount">0</span> / <span id="totalCount">164</span> &nbsp; 正确 <span style="color:#22c55e" id="correctCount">0</span> &nbsp; 正确率 <span style="color:#f59e0b" id="accuracy">-</span>
+  </div>
+</div>
+<div class="main" id="main"></div>
+
+<script>
+const ALL_QUESTIONS = [{"id": 1, "type": "single", "question": "半导体中参与导电的载流子是( )", "options": [{"label": "A", "text": "自由电子"}, {"label": "B", "text": "空穴"}, {"label": "C", "text": "自由电子和空穴"}, {"label": "D", "text": "质子"}], "answer": "C"}, {"id": 2, "type": "single", "question": "二极管正向导通的条件是( )", "options": [{"label": "A", "text": "阳极电位高于阴极电位"}, {"label": "B", "text": "阳极电位低于阴极电位"}, {"label": "C", "text": "两端电位相等"}, {"label": "D", "text": "反向偏置"}], "answer": "A"}, {"id": 3, "type": "single", "question": "三极管工作在放大区的条件是( )", "options": [{"label": "A", "text": "发射结正偏、集电结反偏"}, {"label": "B", "text": "发射结反偏、集电结正偏"}, {"label": "C", "text": "均正偏"}, {"label": "D", "text": "均反偏"}], "answer": "A"}, {"id": 4, "type": "single", "question": "理想运放工作在线性区的两个重要特性是( )", "options": [{"label": "A", "text": "虚短、虚断"}, {"label": "B", "text": "虚地、短路"}, {"label": "C", "text": "虚短、短路"}, {"label": "D", "text": "虚断、接地"}], "answer": "A"}, {"id": 5, "type": "single", "question": "比例运算电路中，反相比例放大器的电压放大倍数取决于( )", "options": [{"label": "A", "text": "输入电阻"}, {"label": "B", "text": "反馈电阻与输入电阻比值"}, {"label": "C", "text": "负载电阻"}, {"label": "D", "text": "电源电压"}], "answer": "B"}, {"id": 6, "type": "single", "question": "直流稳压电源中，滤波电路的主要作用是( )", "options": [{"label": "A", "text": "变压"}, {"label": "B", "text": "整流"}, {"label": "C", "text": "滤除脉动交流成分"}, {"label": "D", "text": "稳压"}], "answer": "C"}, {"id": 7, "type": "single", "question": "逻辑代数中1+1=( )", "options": [{"label": "A", "text": "2"}, {"label": "B", "text": "1"}, {"label": "C", "text": "0"}, {"label": "D", "text": "不确定"}], "answer": "B"}, {"id": 8, "type": "single", "question": "三变量逻辑函数最小项的个数为( )", "options": [{"label": "A", "text": "3"}, {"label": "B", "text": "6"}, {"label": "C", "text": "8"}, {"label": "D", "text": "16"}], "answer": "C"}, {"id": 9, "type": "single", "question": "组合逻辑电路的特点是( )", "options": [{"label": "A", "text": "含触发器，有记忆功能"}, {"label": "B", "text": "无记忆功能，输出仅取决于当前输入"}, {"label": "C", "text": "输出与历史状态有关"}, {"label": "D", "text": "必须有时钟脉冲"}], "answer": "B"}, {"id": 10, "type": "single", "question": "3线-8线译码器74LS138输出有效电平为( )", "options": [{"label": "A", "text": "高电平"}, {"label": "B", "text": "低电平"}, {"label": "C", "text": "高低电平均可"}, {"label": "D", "text": "脉冲电平"}], "answer": "B"}, {"id": 11, "type": "single", "question": "数据选择器的功能是( )", "options": [{"label": "A", "text": "把二进制码译成输出电平"}, {"label": "B", "text": "从多路输入中选择一路输出"}, {"label": "C", "text": "寄存数据"}, {"label": "D", "text": "计数"}], "answer": "B"}, {"id": 12, "type": "single", "question": "基本RS触发器不允许出现的输入状态是( )", "options": [{"label": "A", "text": "S=0、R=0"}, {"label": "B", "text": "S=0、R=1"}, {"label": "C", "text": "S=1、R=0"}, {"label": "D", "text": "S=1、R=1"}], "answer": "D"}, {"id": 13, "type": "single", "question": "同步计数器与异步计数器的主要区别是( )", "options": [{"label": "A", "text": "触发器类型不同"}, {"label": "B", "text": "是否共用同一时钟脉冲"}, {"label": "C", "text": "计数进制不同"}, {"label": "D", "text": "有无清零端"}], "answer": "B"}, {"id": 14, "type": "single", "question": "555定时器构成多谐振荡器，外接元件主要是( )", "options": [{"label": "A", "text": "电阻、电容"}, {"label": "B", "text": "电感、电容"}, {"label": "C", "text": "二极管、电阻"}, {"label": "D", "text": "三极管、电容"}], "answer": "A"}, {"id": 15, "type": "single", "question": "施密特触发器的主要特点是( )", "options": [{"label": "A", "text": "单稳态触发"}, {"label": "B", "text": "具有回差电压"}, {"label": "C", "text": "无稳态"}, {"label": "D", "text": "只能产生方波"}], "answer": "B"}, {"id": 16, "type": "single", "question": "TTL门电路多余输入端处理正确的是( )", "options": [{"label": "A", "text": "与非门悬空"}, {"label": "B", "text": "或非门接高电平"}, {"label": "C", "text": "随意悬空"}, {"label": "D", "text": "全部接地"}], "answer": "A"}, {"id": 17, "type": "single", "question": "P型半导体的多数载流子是( )", "options": [{"label": "A", "text": "自由电子"}, {"label": "B", "text": "空穴"}, {"label": "C", "text": "离子"}, {"label": "D", "text": "原子"}], "answer": "B"}, {"id": 18, "type": "single", "question": "共射放大电路的主要特点是( )", "options": [{"label": "A", "text": "只放大电压不放大电流"}, {"label": "B", "text": "电压电流都放大，相位反相"}, {"label": "C", "text": "只放大电流不放大电压"}, {"label": "D", "text": "相位同相"}], "answer": "B"}, {"id": 19, "type": "single", "question": "有源滤波电路主要由运放和( )组成", "options": [{"label": "A", "text": "电阻电容"}, {"label": "B", "text": "二极管"}, {"label": "C", "text": "三极管"}, {"label": "D", "text": "变压器"}], "answer": "A"}, {"id": 20, "type": "single", "question": "整流电路的作用是( )", "options": [{"label": "A", "text": "交流变直流"}, {"label": "B", "text": "直流变交流"}, {"label": "C", "text": "稳压"}, {"label": "D", "text": "滤波"}], "answer": "A"}, {"id": 21, "type": "single", "question": "8线-3线编码器输入个数为( )", "options": [{"label": "A", "text": "3"}, {"label": "B", "text": "8"}, {"label": "C", "text": "16"}, {"label": "D", "text": "4"}], "answer": "B"}, {"id": 22, "type": "single", "question": "七段显示译码器的作用是( )", "options": [{"label": "A", "text": "十进制转二进制"}, {"label": "B", "text": "二进制BCD码驱动数码管"}, {"label": "C", "text": "二进制转十进制"}, {"label": "D", "text": "数据寄存"}], "answer": "B"}, {"id": 23, "type": "single", "question": "T触发器每来一个时钟脉冲，状态( )", "options": [{"label": "A", "text": "保持不变"}, {"label": "B", "text": "翻转一次"}, {"label": "C", "text": "置0"}, {"label": "D", "text": "置1"}], "answer": "B"}, {"id": 24, "type": "single", "question": "计数器的模是指( )", "options": [{"label": "A", "text": "电源电压"}, {"label": "B", "text": "计数循环的状态个数"}, {"label": "C", "text": "触发器个数"}, {"label": "D", "text": "时钟频率"}], "answer": "B"}, {"id": 25, "type": "single", "question": "555定时器引脚个数为( )", "options": [{"label": "A", "text": "4"}, {"label": "B", "text": "5"}, {"label": "C", "text": "8"}, {"label": "D", "text": "16"}], "answer": "C"}, {"id": 26, "type": "single", "question": "多谐振荡器的输出波形是( )", "options": [{"label": "A", "text": "正弦波"}, {"label": "B", "text": "方波"}, {"label": "C", "text": "三角波"}, {"label": "D", "text": "锯齿波"}], "answer": "B"}, {"id": 27, "type": "single", "question": "CMOS门电路的优点是( )", "options": [{"label": "A", "text": "功耗低、抗干扰强"}, {"label": "B", "text": "速度最快"}, {"label": "C", "text": "驱动能力无限制"}, {"label": "D", "text": "只能做与门"}], "answer": "A"}, {"id": 28, "type": "single", "question": "逻辑电路竞争冒险产生的原因是( )", "options": [{"label": "A", "text": "输入信号同时变化"}, {"label": "B", "text": "导线和门电路传输延迟"}, {"label": "C", "text": "电源电压波动"}, {"label": "D", "text": "负载过大"}], "answer": "B"}, {"id": 29, "type": "single", "question": "下列属于半导体材料的是( )", "options": [{"label": "A", "text": "铜"}, {"label": "B", "text": "硅"}, {"label": "C", "text": "铁"}, {"label": "D", "text": "铝"}], "answer": "B"}, {"id": 30, "type": "single", "question": "整流二极管主要利用了PN结的( )", "options": [{"label": "A", "text": "单向导电性"}, {"label": "B", "text": "稳压特性"}, {"label": "C", "text": "放大特性"}, {"label": "D", "text": "光敏特性"}], "answer": "A"}, {"id": 31, "type": "single", "question": "同相比例运算电路的电压放大倍数最小为( )", "options": [{"label": "A", "text": "0"}, {"label": "B", "text": "1"}, {"label": "C", "text": "-1"}, {"label": "D", "text": "无穷大"}], "answer": "B"}, {"id": 32, "type": "single", "question": "逻辑式A+AB=( )", "options": [{"label": "A", "text": "A"}, {"label": "B", "text": "B"}, {"label": "C", "text": "AB"}, {"label": "D", "text": "A+B"}], "answer": "A"}, {"id": 33, "type": "single", "question": "不属于组合逻辑电路的是( )", "options": [{"label": "A", "text": "编码器"}, {"label": "B", "text": "计数器"}, {"label": "C", "text": "译码器"}, {"label": "D", "text": "加法器"}], "answer": "B"}, {"id": 34, "type": "single", "question": "半加器缺少的输入是( )", "options": [{"label": "A", "text": "本位加数"}, {"label": "B", "text": "本位被加数"}, {"label": "C", "text": "低位进位"}, {"label": "D", "text": "本位和"}], "answer": "C"}, {"id": 35, "type": "single", "question": "异步时序电路各触发器的( )不统一", "options": [{"label": "A", "text": "输入信号"}, {"label": "B", "text": "时钟脉冲"}, {"label": "C", "text": "输出信号"}, {"label": "D", "text": "电源"}], "answer": "B"}, {"id": 36, "type": "single", "question": "占空比是指脉冲( )与周期的比值", "options": [{"label": "A", "text": "高电平时间"}, {"label": "B", "text": "低电平时间"}, {"label": "C", "text": "上升时间"}, {"label": "D", "text": "下降时间"}], "answer": "A"}, {"id": 37, "type": "single", "question": "石英晶体振荡电路的核心优点是( )", "options": [{"label": "A", "text": "成本低"}, {"label": "B", "text": "频率稳定度高"}, {"label": "C", "text": "电路简单"}, {"label": "D", "text": "幅度大"}], "answer": "B"}, {"id": 38, "type": "single", "question": "消除组合逻辑电路竞争冒险常用方法是( )", "options": [{"label": "A", "text": "并联滤波电容"}, {"label": "B", "text": "增大电源电压"}, {"label": "C", "text": "减小负载"}, {"label": "D", "text": "更换门电路"}], "answer": "A"}, {"id": 39, "type": "single", "question": "一位八进制数可以用( )位二进制数来表示。", "options": [{"label": "A", "text": "2"}, {"label": "B", "text": "4"}, {"label": "C", "text": "1"}, {"label": "D", "text": "3"}], "answer": "D"}, {"id": 40, "type": "single", "question": "当逻辑函数有 n 个变量时，共有( )组变量取值组合。", "options": [{"label": "A", "text": "n"}, {"label": "B", "text": "2n"}, {"label": "C", "text": "2ⁿ"}, {"label": "D", "text": "n²"}], "answer": "C"}, {"id": 41, "type": "single", "question": "若在编码器中有 50 个编码对象，则输出二进制代码位数至少需要( )位。", "options": [{"label": "A", "text": "10"}, {"label": "B", "text": "6"}, {"label": "C", "text": "5"}, {"label": "D", "text": "50"}], "answer": "B"}, {"id": 42, "type": "single", "question": "一个译码器若有 100 个译码输出端，则译码输入端至少有( )个。", "options": [{"label": "A", "text": "6"}, {"label": "B", "text": "7"}, {"label": "C", "text": "5"}, {"label": "D", "text": "8"}], "answer": "B"}, {"id": 43, "type": "single", "question": "1 个触发器可记录一位二进制代码，它有( )个稳态。", "options": [{"label": "A", "text": "3"}, {"label": "B", "text": "2"}, {"label": "C", "text": "1"}, {"label": "D", "text": "4"}], "answer": "B"}, {"id": 44, "type": "single", "question": "4 个触发器构成的 8421BCD 码计数器共有( )个无效状态。", "options": [{"label": "A", "text": "8"}, {"label": "B", "text": "6"}, {"label": "C", "text": "4"}, {"label": "D", "text": "10"}], "answer": "B"}, {"id": 45, "type": "single", "question": "三极管作为开关时工作区域是( )。", "options": [{"label": "A", "text": "饱和区+截止区"}, {"label": "B", "text": "放大区+击穿区"}, {"label": "C", "text": "饱和区+放大区"}, {"label": "D", "text": "击穿区+截止区"}], "answer": "A"}, {"id": 46, "type": "single", "question": "4变量逻辑函数的真值表，表中的输入变量的取值应有( )种。", "options": [{"label": "A", "text": "8"}, {"label": "B", "text": "4"}, {"label": "C", "text": "2"}, {"label": "D", "text": "16"}], "answer": "D"}, {"id": 47, "type": "single", "question": "在函数 L(A, B, C, D) = AB + CD 的真值表中，L=1 的状态有( )。", "options": [{"label": "A", "text": "4"}, {"label": "B", "text": "2"}, {"label": "C", "text": "6"}, {"label": "D", "text": "7"}], "answer": "D"}, {"id": 48, "type": "single", "question": "一个8选1的数据选择器74LS151，当选择控制端S₂S₁S₀的值分别为101时，输出端输出( )的值。", "options": [{"label": "A", "text": "D4"}, {"label": "B", "text": "D0"}, {"label": "C", "text": "D5"}, {"label": "D", "text": "D1"}], "answer": "C"}, {"id": 49, "type": "single", "question": "4位输入的二进制译码器，其输出应有( )位。", "options": [{"label": "A", "text": "1"}, {"label": "B", "text": "16"}, {"label": "C", "text": "4"}, {"label": "D", "text": "8"}], "answer": "B"}, {"id": 50, "type": "single", "question": "对于8线—3线优先编码器，下面说法正确的是( )。", "options": [{"label": "A", "text": "有3根输入线，3根输出线"}, {"label": "B", "text": "有8根输入线，3根输出线"}, {"label": "C", "text": "有3根输入线，8根输出线"}, {"label": "D", "text": "有8根输入线，8根输出线"}], "answer": "B"}, {"id": 51, "type": "single", "question": "1路—4路数据分配器有( )。", "options": [{"label": "A", "text": "四个数据输入端，一个选择控制端，一个数据输出端"}, {"label": "B", "text": "一个数据输入端，一个选择控制端，四个数据输出端"}, {"label": "C", "text": "四个数据输入端，两个选择控制端，一个数据输出端"}, {"label": "D", "text": "一个数据输入端，两个选择控制端，四个数据输出端"}], "answer": "D"}, {"id": 52, "type": "single", "question": "时序逻辑电路的特点是( )。", "options": [{"label": "A", "text": "无记忆功能"}, {"label": "B", "text": "无反馈通路"}, {"label": "C", "text": "仅由门电路组成"}, {"label": "D", "text": "有记忆功能"}], "answer": "D"}, {"id": 53, "type": "single", "question": "N进制计数器的特点是设初态后，每来( )个Clk信号，计数器又重回初态。", "options": [{"label": "A", "text": "N+1"}, {"label": "B", "text": "N-1"}, {"label": "C", "text": "N"}, {"label": "D", "text": "2N"}], "answer": "C"}, {"id": 54, "type": "single", "question": "将两片4位二进制同步加法计数器芯片级联，最大可构成( )进制计数器。", "options": [{"label": "A", "text": "256"}, {"label": "B", "text": "16"}, {"label": "C", "text": "64"}, {"label": "D", "text": "8"}], "answer": "A"}, {"id": 55, "type": "single", "question": "触发器符号中 Clk 输入端的小圆圈或者上划线表示( )。", "options": [{"label": "A", "text": "高电平有效"}, {"label": "B", "text": "低电平有效"}, {"label": "C", "text": "上升沿触发"}, {"label": "D", "text": "下降沿触发"}], "answer": "D"}, {"id": 56, "type": "single", "question": "一个8选1的数据选择器，当选择控制端S₂S₁S₀的值分别为000时，输出端输出( )的值。", "options": [{"label": "A", "text": "D0"}, {"label": "B", "text": "D1"}, {"label": "C", "text": "D7"}, {"label": "D", "text": "1"}], "answer": "A"}, {"id": 57, "type": "single", "question": "3线-8线译码电路是( )译码器。", "options": [{"label": "A", "text": "三-八进制"}, {"label": "B", "text": "八进制"}, {"label": "C", "text": "三位二进制"}, {"label": "D", "text": "三进制"}], "answer": "C"}, {"id": 58, "type": "multi", "question": "半导体二极管的应用有( )", "options": [{"label": "A", "text": "整流"}, {"label": "B", "text": "稳压"}, {"label": "C", "text": "限幅"}, {"label": "D", "text": "放大"}], "answer": "ABC"}, {"id": 59, "type": "multi", "question": "集成运放可构成的运算电路有( )", "options": [{"label": "A", "text": "比例运算"}, {"label": "B", "text": "加法运算"}, {"label": "C", "text": "减法运算"}, {"label": "D", "text": "积分微分运算"}], "answer": "ABCD"}, {"id": 60, "type": "multi", "question": "逻辑函数的表示方法有( )", "options": [{"label": "A", "text": "真值表"}, {"label": "B", "text": "逻辑表达式"}, {"label": "C", "text": "逻辑图"}, {"label": "D", "text": "卡诺图、波形图"}], "answer": "ABCD"}, {"id": 61, "type": "multi", "question": "常用组合逻辑电路有( )", "options": [{"label": "A", "text": "编码器"}, {"label": "B", "text": "译码器"}, {"label": "C", "text": "数据选择器"}, {"label": "D", "text": "加法器、数值比较器"}], "answer": "ABCD"}, {"id": 62, "type": "multi", "question": "时序逻辑电路包含( )", "options": [{"label": "A", "text": "寄存器"}, {"label": "B", "text": "移位寄存器"}, {"label": "C", "text": "计数器"}, {"label": "D", "text": "译码器"}], "answer": "ABC"}, {"id": 63, "type": "multi", "question": "555定时器可构成的电路有( )", "options": [{"label": "A", "text": "施密特触发器"}, {"label": "B", "text": "单稳态触发器"}, {"label": "C", "text": "多谐振荡器"}, {"label": "D", "text": "整流电路"}], "answer": "ABC"}, {"id": 64, "type": "multi", "question": "门电路按工艺分为( )", "options": [{"label": "A", "text": "TTL门电路"}, {"label": "B", "text": "CMOS门电路"}, {"label": "C", "text": "与门电路"}, {"label": "D", "text": "或门电路"}], "answer": "AB"}, {"id": 65, "type": "multi", "question": "影响三极管放大电路静态工作点的因素有( )", "options": [{"label": "A", "text": "温度"}, {"label": "B", "text": "偏置电阻"}, {"label": "C", "text": "电源电压"}, {"label": "D", "text": "负载电阻"}], "answer": "ABC"}, {"id": 66, "type": "multi", "question": "能实现逻辑函数化简的方法有( )", "options": [{"label": "A", "text": "公式化简法"}, {"label": "B", "text": "卡诺图化简法"}, {"label": "C", "text": "真值表法"}, {"label": "D", "text": "波形图法"}], "answer": "AB"}, {"id": 67, "type": "multi", "question": "优先编码器特点描述正确的有( )", "options": [{"label": "A", "text": "允许多个输入同时有效"}, {"label": "B", "text": "按优先级编码"}, {"label": "C", "text": "任何时刻只响应最高优先级"}, {"label": "D", "text": "无输入限制"}], "answer": "ABC"}, {"id": 68, "type": "multi", "question": "可以产生脉冲波形的电路有( )", "options": [{"label": "A", "text": "555多谐振荡器"}, {"label": "B", "text": "石英晶体振荡器"}, {"label": "C", "text": "施密特触发器"}, {"label": "D", "text": "整流电路"}], "answer": "ABC"}, {"id": 69, "type": "multi", "question": "数字电路中常用的复合逻辑门有( )", "options": [{"label": "A", "text": "与非门"}, {"label": "B", "text": "或非门"}, {"label": "C", "text": "异或门"}, {"label": "D", "text": "同或门、与或非门"}], "answer": "ABCD"}, {"id": 70, "type": "multi", "question": "二极管按用途可分为( )", "options": [{"label": "A", "text": "整流管"}, {"label": "B", "text": "稳压管"}, {"label": "C", "text": "发光管"}, {"label": "D", "text": "光电管"}], "answer": "ABCD"}, {"id": 71, "type": "multi", "question": "放大电路负反馈的类型有( )", "options": [{"label": "A", "text": "电压串联"}, {"label": "B", "text": "电压并联"}, {"label": "C", "text": "电流串联"}, {"label": "D", "text": "电流并联"}], "answer": "ABCD"}, {"id": 72, "type": "multi", "question": "下列逻辑运算属于基本运算的有( )", "options": [{"label": "A", "text": "与"}, {"label": "B", "text": "或"}, {"label": "C", "text": "非"}, {"label": "D", "text": "异或"}], "answer": "ABC"}, {"id": 73, "type": "multi", "question": "加法器分为( )", "options": [{"label": "A", "text": "半加器"}, {"label": "B", "text": "全加器"}, {"label": "C", "text": "串行进位加法器"}, {"label": "D", "text": "超前进位加法器"}], "answer": "ABCD"}, {"id": 74, "type": "multi", "question": "触发器按触发方式分为( )", "options": [{"label": "A", "text": "电平触发"}, {"label": "B", "text": "脉冲触发"}, {"label": "C", "text": "边沿触发"}, {"label": "D", "text": "异步触发"}], "answer": "ABC"}, {"id": 75, "type": "multi", "question": "555定时器引脚包含的功能端有( )", "options": [{"label": "A", "text": "阈值端"}, {"label": "B", "text": "触发端"}, {"label": "C", "text": "复位端"}, {"label": "D", "text": "控制电压端"}], "answer": "ABCD"}, {"id": 76, "type": "multi", "question": "数字电路与模拟电路的区别有( )", "options": [{"label": "A", "text": "信号取值不同"}, {"label": "B", "text": "工作状态不同"}, {"label": "C", "text": "分析方法不同"}, {"label": "D", "text": "电源电压不同"}], "answer": "ABC"}, {"id": 77, "type": "multi", "question": "下列对时序逻辑电路描述正确的是( )。", "options": [{"label": "A", "text": "时序逻辑电路可分为异步时序电路和同步时序电路两大类。"}, {"label": "B", "text": "时序逻辑电路内部不存在反馈通路。"}, {"label": "C", "text": "时序逻辑电路的输出信号由输入信号和电路状态共同决定。"}, {"label": "D", "text": "时序逻辑电路由组合电路和存储电路组成。"}], "answer": "ACD"}, {"id": 78, "type": "multi", "question": "逻辑函数表示唯一的方法有哪些?( )", "options": [{"label": "A", "text": "卡诺图"}, {"label": "B", "text": "最小项标准式"}, {"label": "C", "text": "最大项标准式"}, {"label": "D", "text": "真值表"}], "answer": "ABCD"}, {"id": 79, "type": "multi", "question": "下列哪些是自补码?( )", "options": [{"label": "A", "text": "2421码"}, {"label": "B", "text": "8421码"}, {"label": "C", "text": "格雷码"}, {"label": "D", "text": "余三码"}], "answer": "AD"}, {"id": 80, "type": "multi", "question": "下列哪些是数字技术的优点?( )", "options": [{"label": "A", "text": "系统处理时间短"}, {"label": "B", "text": "操作可编程"}, {"label": "C", "text": "系统相对简单"}, {"label": "D", "text": "信息存储方便"}], "answer": "BD"}, {"id": 81, "type": "multi", "question": "以下关于PN结的描述，正确的是( )。", "options": [{"label": "A", "text": "PN结形成后，空间电荷区由自由电子构成"}, {"label": "B", "text": "PN结加正向电压时变窄"}, {"label": "C", "text": "PN结加反向电压时变窄"}, {"label": "D", "text": "PN结具有单向导电性"}], "answer": "BD"}, {"id": 82, "type": "multi", "question": "当晶体管工作在放大区时的偏置条件是( )。", "options": [{"label": "A", "text": "发射结正偏"}, {"label": "B", "text": "集电结反偏"}, {"label": "C", "text": "发射结反偏"}, {"label": "D", "text": "集电结正偏"}], "answer": "AB"}, {"id": 83, "type": "fill", "question": "PN结具有____导电性。", "answer": "单向"}, {"id": 84, "type": "fill", "question": "三极管有放大、饱和、____三种工作状态。", "answer": "截止"}, {"id": 85, "type": "fill", "question": "理想运放的输入电阻为____，输出电阻为0。", "answer": "无穷大"}, {"id": 86, "type": "fill", "question": "逻辑变量的取值只有____和1两种。", "answer": "0"}, {"id": 87, "type": "fill", "question": "七段数码管分为共阴极和____两种。", "answer": "共阳极"}, {"id": 88, "type": "fill", "question": "触发器具有____位二进制数据的记忆功能。", "answer": "1"}, {"id": 89, "type": "fill", "question": "74161是四位____进制同步计数器。", "answer": "十六"}, {"id": 90, "type": "fill", "question": "掺杂后的半导体分为N型和____型。", "answer": "P"}, {"id": 91, "type": "fill", "question": "减法运算电路是利用运放____两个输入端分别输入信号。", "answer": "同相、反相"}, {"id": 92, "type": "fill", "question": "3线-8线译码器有3个输入，____个输出。", "answer": "8"}, {"id": 93, "type": "fill", "question": "数据选择器可实现____函数的设计。", "answer": "逻辑"}, {"id": 94, "type": "fill", "question": "主从JK触发器存在____翻转现象。", "answer": "一次"}, {"id": 95, "type": "fill", "question": "移位寄存器可实现串行数据与____数据转换。", "answer": "并行"}, {"id": 96, "type": "fill", "question": "三极管三个电极分别是基极、发射极、____。", "answer": "集电极"}, {"id": 97, "type": "fill", "question": "负反馈能____放大电路的非线性失真。", "answer": "减小"}, {"id": 98, "type": "fill", "question": "逻辑代数中A·A=____。", "answer": "A"}, {"id": 99, "type": "fill", "question": "真值表中，n个输入变量组合有____种。", "answer": "2ⁿ"}, {"id": 100, "type": "fill", "question": "全加器有两个输入加数和一个____输入。", "answer": "低位进位"}, {"id": 101, "type": "fill", "question": "触发器是____逻辑电路的基本单元。", "answer": "时序"}, {"id": 102, "type": "fill", "question": "计数器能够记忆输入____脉冲的个数。", "answer": "时钟"}, {"id": 103, "type": "fill", "question": "74LS194是四位双向____。", "answer": "移位寄存器"}, {"id": 104, "type": "fill", "question": "135 = (____)(转化为二进制)", "answer": "10000111"}, {"id": 105, "type": "fill", "question": "94 = (____)(转化为二进制的8421BCD码)", "answer": "10010100"}, {"id": 106, "type": "fill", "question": "从奇偶校验角度来说，数码1001011是____(填奇性或者偶性)码。", "answer": "偶性"}, {"id": 107, "type": "fill", "question": "能使输出为0的与门，其所有输入端应为____。", "answer": "0"}, {"id": 108, "type": "fill", "question": "计数器能够记忆输入CP脉冲的最大数目，叫做这个计数器的____。", "answer": "模"}, {"id": 109, "type": "fill", "question": "信号的幅值只有0或1，高或低，这种信号称为____信号。", "answer": "数字"}, {"id": 110, "type": "fill", "question": "逻辑电路输出的状态仅与输入有关，这种电路称为____电路。", "answer": "组合逻辑"}, {"id": 111, "type": "fill", "question": "将十进制数67转换成二进制数是(____)。", "answer": "1000011"}, {"id": 112, "type": "fill", "question": "将十进制数4683转换成二进制8421BCD码是(____)。", "answer": "0100 0110 1000 0011"}, {"id": 113, "type": "fill", "question": "逻辑电路输出状态不仅与输入有关，还与原来电路状态有关，这种电路称为____电路。", "answer": "时序逻辑"}, {"id": 114, "type": "fill", "question": "组合电路中，当输入信号改变时，输出端可能出现的虚假信号称为____。", "answer": "竞争冒险"}, {"id": 115, "type": "fill", "question": "由4个触发器组成的二进制加法计数器，当初始状态为1010时，经过____个Clk脉冲，计数器的状态会变为0101。", "answer": "11"}, {"id": 116, "type": "fill", "question": "已知[X]补=10101，则X=____。", "answer": "-1011"}, {"id": 117, "type": "fill", "question": "正弦电流经过二极管整流后的波形为____。", "answer": "正弦半波"}, {"id": 118, "type": "fill", "question": "将余三码1000 0111 0101转换为对应的十进制数是____。", "answer": "542"}, {"id": 119, "type": "fill", "question": "二进制数 (101001)₂ 转换为十进制数是____。", "answer": "41"}, {"id": 120, "type": "fill", "question": "能把多个输入信号中的一个选择出来送到输出端上的电路称为____。", "answer": "数据选择器"}, {"id": 121, "type": "fill", "question": "一个4位二进制加法计数器，其最大计数容量是____。", "answer": "16"}, {"id": 122, "type": "fill", "question": "流过二极管的正向电流增大，其直流电阻将____。", "answer": "减少"}, {"id": 123, "type": "fill", "question": "在放大电路中，测得某三极管的三个电极的静态电位分别为0V、-10V、-9.3V，则此三极管是____型三极管。", "answer": "PNP"}, {"id": 124, "type": "tf", "question": "N型半导体中多数载流子是空穴。", "answer": "B"}, {"id": 125, "type": "tf", "question": "三极管可以用来构成放大电路和开关电路。", "answer": "A"}, {"id": 126, "type": "tf", "question": "运放工作在非线性区时，满足虚短特性。", "answer": "B"}, {"id": 127, "type": "tf", "question": "真值表相同的逻辑函数，逻辑功能一定相同。", "answer": "A"}, {"id": 128, "type": "tf", "question": "组合逻辑电路含有记忆元件触发器。", "answer": "B"}, {"id": 129, "type": "tf", "question": "边沿触发器仅在时钟脉冲边沿触发，抗干扰能力强。", "answer": "A"}, {"id": 130, "type": "tf", "question": "异步计数器所有触发器共用同一个时钟脉冲。", "answer": "B"}, {"id": 131, "type": "tf", "question": "石英晶体振荡器振荡频率稳定性极高。", "answer": "A"}, {"id": 132, "type": "tf", "question": "PN结反向偏置时导通，正向偏置时截止。", "answer": "B"}, {"id": 133, "type": "tf", "question": "运放组成的同相比例放大器电压放大倍数小于1。", "answer": "B"}, {"id": 134, "type": "tf", "question": "逻辑函数表达式形式不同，逻辑功能一定不同。", "answer": "B"}, {"id": 135, "type": "tf", "question": "译码器可作为数据分配器使用。", "answer": "A"}, {"id": 136, "type": "tf", "question": "时序逻辑电路输出仅与当前输入有关。", "answer": "B"}, {"id": 137, "type": "tf", "question": "D触发器特性方程为Qⁿ⁺¹=D。", "answer": "A"}, {"id": 138, "type": "tf", "question": "环形计数器属于移位寄存器型计数器。", "answer": "A"}, {"id": 139, "type": "tf", "question": "555定时器不能产生特定频率的方波。", "answer": "B"}, {"id": 140, "type": "tf", "question": "自由电子带正电，空穴带负电。", "answer": "B"}, {"id": 141, "type": "tf", "question": "共集电极放大电路又称射极输出器，电压放大倍数小于1。", "answer": "A"}, {"id": 142, "type": "tf", "question": "数据选择器不能实现任意逻辑函数。", "answer": "B"}, {"id": 143, "type": "tf", "question": "边沿触发器比主从触发器抗干扰能力更强。", "answer": "A"}, {"id": 144, "type": "tf", "question": "多谐振荡器不需要外部触发信号就能产生方波。", "answer": "A"}, {"id": 145, "type": "tf", "question": "CMOS门电路输入端可以悬空。", "answer": "B"}, {"id": 146, "type": "tf", "question": "如果一个逻辑表达式 A+B=A+C成立，则 B=C。", "answer": "B"}, {"id": 147, "type": "tf", "question": "优先编码器的输入信号是相互排斥的，不容许多个编码信号同时有效。", "answer": "B"}, {"id": 148, "type": "tf", "question": "设计一个同步的计数容量为5的计数器，需要5个触发器。", "answer": "B"}, {"id": 149, "type": "tf", "question": "同步时序电路和异步时序电路的最主要区别是，前者没有CP脉冲，后者有CP脉冲。", "answer": "B"}, {"id": 150, "type": "tf", "question": "多谐振荡器是一种自激振荡电路，不需要外加输入信号，就可以自动地产生矩形脉冲。", "answer": "A"}, {"id": 151, "type": "tf", "question": "电压是两点之间的物理量，且与零点选择有关。", "answer": "B"}, {"id": 152, "type": "tf", "question": "当二极管两端正向偏置电压大于门坎电压时，二极管才能导通。", "answer": "A"}, {"id": 153, "type": "tf", "question": "二进制译码器的每一个输出信号就是输入变量的一个最小项。", "answer": "B"}, {"id": 154, "type": "tf", "question": "竞争冒险是指组合电路中，当输入信号改变时，输出端可能出现的虚假信号。", "answer": "A"}, {"id": 155, "type": "tf", "question": "3位二进制译码器应有3个输入端和8个输出端。", "answer": "A"}, {"id": 156, "type": "tf", "question": "十六路数据选择器的地址输入端有四根。", "answer": "A"}, {"id": 157, "type": "tf", "question": "能将一个数据，根据需要传送到多个输出端的任何一个输出端的电路，称为数据选择器。", "answer": "B"}, {"id": 158, "type": "tf", "question": "时序电路的逻辑功能可用逻辑图、逻辑表达式、状态表、卡诺图、状态图和时序图等方法来描述。", "answer": "A"}, {"id": 159, "type": "tf", "question": "欧姆定律的表达式为U = IR。", "answer": "A"}, {"id": 160, "type": "tf", "question": "二极管两端反向偏置电压增高时，在达到击穿电压以前，通过的电流很小。", "answer": "A"}, {"id": 161, "type": "tf", "question": "计数器能够记忆输入CP脉冲的最大数目，叫做这个计数器的长度，也称为计数器的“模”。", "answer": "A"}, {"id": 162, "type": "tf", "question": "在数字系统中，定点小数表示法和浮点表示法都是数的小数点表示法。", "answer": "A"}, {"id": 163, "type": "tf", "question": "PN结形成后，空间电荷区由杂质离子构成。", "answer": "A"}, {"id": 164, "type": "tf", "question": "十进制数 (64.5)dec 与 (40.8)hex 等值。此说法( )。", "answer": "B"}];
+
+let currentFilter = 'all';
+let shuffleMode = false;
+let answers = {}; // {questionId: userAnswer}
+
+function getFiltered() {
+  let qs = currentFilter === 'all' ? [...ALL_QUESTIONS] : ALL_QUESTIONS.filter(q => q.type === currentFilter);
+  if (shuffleMode) {
+    qs = [...qs].sort(() => Math.random() - 0.5);
+  }
+  return qs;
+}
+
+function render() {
+  const qs = getFiltered();
+  document.getElementById('totalCount').textContent = qs.length;
+  
+  let answeredTotal = 0, correctTotal = 0;
+  for (const q of qs) {
+    if (answers[q.id] !== undefined) {
+      answeredTotal++;
+      if (isCorrect(q, answers[q.id])) correctTotal++;
+    }
+  }
+  document.getElementById('answeredCount').textContent = answeredTotal;
+  document.getElementById('correctCount').textContent = correctTotal;
+  document.getElementById('accuracy').textContent = answeredTotal > 0 ? (correctTotal/answeredTotal*100).toFixed(1)+'%' : '-';
+  
+  if (qs.length === 0) {
+    document.getElementById('main').innerHTML = '<div class="no-questions">没有匹配的题目</div>';
+    return;
+  }
+  
+  let html = '';
+  for (const q of qs) {
+    const answered = answers[q.id] !== undefined;
+    const correct = answered && isCorrect(q, answers[q.id]);
+    const showAns = document.getElementById('showAnswer').checked;
+    
+    let cardClass = 'question-card';
+    if (answered && showAns) cardClass += correct ? ' correct' : ' wrong';
+    else if (answered) cardClass += ' answered';
+    
+    const typeNames = {single:'单选', multi:'多选', fill:'填空', tf:'判断'};
+    
+    html += `<div class="${cardClass}" id="q${q.id}">`;
+    html += `<div class="q-header">`;
+    html += `<span class="q-num">#${q.id}</span>`;
+    html += `<span class="q-type ${q.type}">${typeNames[q.type]}</span>`;
+    html += `</div>`;
+    html += `<div class="q-text">${escapeHtml(q.question)}</div>`;
+    
+    if (q.type === 'single') {
+      html += `<div class="options">`;
+      for (const opt of q.options) {
+        let cls = 'option';
+        if (answers[q.id] === opt.label) cls += ' selected';
+        if (answered && showAns) {
+          if (opt.label === q.answer) cls += ' correct';
+          else if (answers[q.id] === opt.label && opt.label !== q.answer) cls += ' wrong';
+        }
+        html += `<div class="${cls}" onclick="answerSingle(${q.id},'${opt.label}')" data-qid="${q.id}" data-val="${opt.label}">
+          <span class="key">${opt.label}</span>${escapeHtml(opt.text)}
+        </div>`;
+      }
+      html += `</div>`;
+    } else if (q.type === 'multi') {
+      const userAns = answers[q.id] || '';
+      html += `<div class="options">`;
+      for (const opt of q.options) {
+        const selected = userAns.includes(opt.label);
+        let cls = 'option';
+        if (selected) cls += ' selected';
+        if (answered && showAns) {
+          if (q.answer.includes(opt.label)) cls += ' correct';
+          else if (selected && !q.answer.includes(opt.label)) cls += ' wrong';
+        }
+        html += `<div class="${cls}" onclick="toggleMulti(${q.id},'${opt.label}')" data-qid="${q.id}" data-val="${opt.label}">
+          <span class="key">${opt.label}</span>${escapeHtml(opt.text)}
+        </div>`;
+      }
+      html += `</div>`;
+      html += `<button class="btn primary" style="margin-top:8px" onclick="submitMulti(${q.id})">确认多选答案</button>`;
+    } else if (q.type === 'fill') {
+      const val = answers[q.id] || '';
+      let inputCls = 'fill-input';
+      if (answered && showAns) inputCls += correct ? ' correct' : ' wrong';
+      html += `<input class="${inputCls}" type="text" value="${escapeHtml(val)}" 
+        placeholder="输入答案..." onchange="answerFill(${q.id}, this.value)" data-qid="${q.id}">`;
+    } else if (q.type === 'tf') {
+      html += `<div class="options">`;
+      for (const lbl of ['A','B']) {
+        const text = lbl === 'A' ? '对' : '错';
+        let cls = 'option';
+        if (answers[q.id] === lbl) cls += ' selected';
+        if (answered && showAns) {
+          if (lbl === q.answer) cls += ' correct';
+          else if (answers[q.id] === lbl && lbl !== q.answer) cls += ' wrong';
+        }
+        html += `<div class="${cls}" onclick="answerSingle(${q.id},'${lbl}')" data-qid="${q.id}" data-val="${lbl}">
+          <span class="key">${lbl}</span>${text}
+        </div>`;
+      }
+      html += `</div>`;
+    }
+    
+    if (answered && showAns) {
+      html += `<div class="answer-reply show">✅ 正确答案：${formatAnswer(q)}</div>`;
+    }
+    
+    html += `</div>`;
+  }
+  
+  document.getElementById('main').innerHTML = html;
+}
+
+function escapeHtml(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+function formatAnswer(q) {
+  if (q.type === 'single') return q.answer;
+  if (q.type === 'multi') return q.answer;
+  if (q.type === 'tf') return q.answer === 'A' ? '对' : '错';
+  return q.answer;
+}
+
+function isCorrect(q, userAnswer) {
+  if (!userAnswer) return false;
+  if (q.type === 'single' || q.type === 'tf') return userAnswer === q.answer;
+  if (q.type === 'multi') {
+    const ua = new Set(userAnswer.split('').sort().join(''));
+    const ca = new Set(q.answer.split('').sort().join(''));
+    return ua.size === ca.size && [...ua].every(x => ca.has(x));
+  }
+  if (q.type === 'fill') return userAnswer.trim() === q.answer.trim();
+  return false;
+}
+
+function answerSingle(qid, val) {
+  answers[qid] = val;
+  render();
+  scrollToQuestion(qid);
+}
+
+function toggleMulti(qid, val) {
+  const cur = answers[qid] || '';
+  answers[qid] = cur.includes(val) ? cur.replace(val,'') : (cur + val).split('').sort().join('');
+  render();
+}
+
+function submitMulti(qid) {
+  if (!answers[qid]) return;
+  render();
+  scrollToQuestion(qid);
+}
+
+function answerFill(qid, val) {
+  answers[qid] = val;
+  render();
+}
+
+function scrollToQuestion(qid) {
+  const el = document.getElementById('q'+qid);
+  if (el) el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentFilter = tab.dataset.filter;
+    render();
+  });
+});
+
+// Shuffle
+document.getElementById('shuffle').addEventListener('change', function() {
+  shuffleMode = this.checked;
+  render();
+});
+
+// Show answer
+document.getElementById('showAnswer').addEventListener('change', render);
+
+// Reset
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (confirm('确定清空所有答题记录？')) {
+    answers = {};
+    render();
+    window.scrollTo(0,0);
+  }
+});
+
+// Reveal all
+document.getElementById('revealAllBtn').addEventListener('click', () => {
+  const qs = getFiltered();
+  for (const q of qs) {
+    answers[q.id] = q.answer;
+  }
+  document.getElementById('showAnswer').checked = true;
+  render();
+  window.scrollTo(0,0);
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  const key = e.key.toUpperCase();
+  if (['A','B','C','D'].includes(key)) {
+    // Find current unanswered single/tf question and answer it
+    const qs = getFiltered();
+    for (const q of qs) {
+      if (answers[q.id] === undefined && (q.type === 'single' || q.type === 'tf')) {
+        if (q.options && q.options.some(o => o.label === key)) {
+          answerSingle(q.id, key);
+          break;
+        }
+        if (q.type === 'tf' && (key === 'A' || key === 'B')) {
+          answerSingle(q.id, key);
+          break;
+        }
+      }
+    }
+  }
+});
+
+render();
+</script>
+</body>
+</html>
